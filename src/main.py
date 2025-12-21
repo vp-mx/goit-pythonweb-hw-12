@@ -41,7 +41,7 @@ app.include_router(contacts.router)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-@app.get("/version", tags=["Root"])
+@app.get("/", tags=["Root"])
 async def root():
     """Root endpoint - API information."""
     return {
