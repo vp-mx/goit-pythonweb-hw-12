@@ -123,3 +123,30 @@ def test_create_user_default_values(db_session):
     assert user.avatar_url is None
     assert user.created_at is not None
     assert user.updated_at is not None
+
+
+def test_reset_password(db_session, test_user):
+    """Test resetting user's password."""
+    repo = UserRepository(db_session)
+    old_password_hash = test_user.hashed_password
+
+    updated_user = repo.reset_password(test_user, "newpassword123")
+
+    assert updated_user.hashed_password != old_password_hash
+    assert updated_user.hashed_password != "newpassword123"  # Should be hashed
+    # Verify new password works
+    assert verify_password("newpassword123", updated_user.hashed_password) is True
+    # Verify old password doesn't work
+    assert verify_password("testpassword", updated_user.hashed_password) is False
+
+
+def test_reset_password_persists(db_session, test_user):
+    """Test that password reset persists in database."""
+    repo = UserRepository(db_session)
+
+    repo.reset_password(test_user, "brandnewpassword")
+
+    # Fetch user again from database
+    fetched_user = repo.get_by_id(test_user.id)
+    assert verify_password("brandnewpassword", fetched_user.hashed_password) is True
+    assert verify_password("testpassword", fetched_user.hashed_password) is False

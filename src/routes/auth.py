@@ -9,14 +9,19 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from src.connection import get_db
-from src.schemas import UserCreate, UserResponse, Token
+from src.schemas import UserCreate, UserResponse, Token, PasswordResetRequest, PasswordReset
 from src.repositories.users import UserRepository
 from src.auth.password import verify_password
-from src.auth.jwt import create_access_token, create_email_verification_token
+from src.auth.jwt import (
+    create_access_token,
+    create_email_verification_token,
+    verify_email_token,
+    create_password_reset_token,
+    verify_password_reset_token
+)
 from src.auth.dependencies import get_current_user
 from src.models import User
-from src.services.email import send_verification_email
-from src.auth.jwt import verify_email_token
+from src.services.email import send_verification_email, send_password_reset_email
 from fastapi import UploadFile, File
 from src.services.cloudinary import upload_avatar
 
@@ -205,3 +210,66 @@ async def update_avatar(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e)
         )
+
+
+@router.post(
+    "/request-password-reset",
+    summary="Request password reset"
+)
+async def request_password_reset(
+    reset_request: PasswordResetRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Request a password reset email.
+
+    - Sends password reset link to user's email
+    - Always returns success (even if email doesn't exist for security)
+    """
+    repo = UserRepository(db)
+    user = repo.get_by_email(reset_request.email)
+
+    # Always return success to prevent email enumeration
+    if user:
+        reset_token = create_password_reset_token(user.email)
+        await send_password_reset_email(user.email, reset_token)
+
+    return {
+        "message": "If the email exists, a password reset link has been sent"
+    }
+
+
+@router.post(
+    "/reset-password",
+    summary="Reset password with token"
+)
+async def reset_password(
+    reset_data: PasswordReset,
+    db: Session = Depends(get_db)
+):
+    """
+    Reset user password using reset token.
+
+    :param reset_data: Token and new password
+    :raises HTTPException: 400 if token is invalid
+    :raises HTTPException: 404 if user not found
+    """
+    email = verify_password_reset_token(reset_data.token)
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token"
+        )
+
+    repo = UserRepository(db)
+    user = repo.get_by_email(email)
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+    repo.reset_password(user, reset_data.new_password)
+
+    return {"message": "Password successfully reset"}

@@ -69,3 +69,29 @@ def verify_email_token(token: str) -> Optional[str]:
         return email
     except JWTError:
         return None
+
+
+def create_password_reset_token(email: str) -> str:
+    """Create a JWT token for password reset.
+
+    :param email: User email to encode in token
+    :return: Encoded JWT token
+    """
+    expires_delta = timedelta(hours=1)  # Password reset tokens expire in 1 hour
+    return create_access_token({"sub": email, "type": "password_reset"}, expires_delta)
+
+
+def verify_password_reset_token(token: str) -> Optional[str]:
+    """Verify a password reset token.
+
+    :param token: Password reset token
+    :return: Email if token is valid, None otherwise
+    """
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+        if payload.get("type") != "password_reset":
+            return None
+        email: str = payload.get("sub")
+        return email
+    except JWTError:
+        return None

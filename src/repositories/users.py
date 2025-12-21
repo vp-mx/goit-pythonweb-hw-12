@@ -53,3 +53,16 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(user)
         return user
+
+    def reset_password(self, user: User, new_password: str) -> User:
+        """
+        Reset user's password.
+
+        :param user: User object
+        :param new_password: New plain text password (will be hashed)
+        :return: Updated user
+        """
+        user.hashed_password = hash_password(new_password)
+        self.db.commit()
+        self.db.refresh(user)
+        return user

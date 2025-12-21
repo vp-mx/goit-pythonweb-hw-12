@@ -64,3 +64,14 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     """Schema for token payload data."""
     email: Optional[str] = None
+
+
+class PasswordResetRequest(BaseModel):
+    """Schema for requesting password reset."""
+    email: EmailStr
+
+
+class PasswordReset(BaseModel):
+    """Schema for resetting password with token."""
+    token: str
+    new_password: str = Field(min_length=8, max_length=100)

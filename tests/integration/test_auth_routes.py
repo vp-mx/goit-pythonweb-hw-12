@@ -2,13 +2,21 @@
 
 import pytest
 from unittest.mock import patch, AsyncMock
-from src.auth.jwt import create_email_verification_token
+from src.auth.jwt import create_email_verification_token, create_password_reset_token
+from src.auth.password import verify_password
 
 
 @pytest.fixture
 def mock_send_email():
     """Mock the send_verification_email function."""
     with patch("src.routes.auth.send_verification_email", new_callable=AsyncMock) as mock:
+        yield mock
+
+
+@pytest.fixture
+def mock_send_password_reset():
+    """Mock the send_password_reset_email function."""
+    with patch("src.routes.auth.send_password_reset_email", new_callable=AsyncMock) as mock:
         yield mock
 
 
@@ -237,3 +245,110 @@ def test_update_avatar_invalid_file_type(client, auth_headers):
 
     assert response.status_code == 400
     assert "image" in response.json()["detail"].lower()
+
+
+def test_request_password_reset_existing_user(client, test_user, mock_send_password_reset, db_session):
+    """Test requesting password reset for existing user."""
+    response = client.post(
+        "/auth/request-password-reset",
+        json={"email": test_user.email}
+    )
+
+    assert response.status_code == 200
+    assert "sent" in response.json()["message"].lower()
+    # Email should be sent
+    mock_send_password_reset.assert_called_once()
+
+
+def test_request_password_reset_nonexistent_user(client, mock_send_password_reset, db_session):
+    """Test requesting password reset for nonexistent user (should not reveal)."""
+    response = client.post(
+        "/auth/request-password-reset",
+        json={"email": "nonexistent@example.com"}
+    )
+
+    assert response.status_code == 200
+    assert "sent" in response.json()["message"].lower()
+    # Email should NOT be sent for security
+    mock_send_password_reset.assert_not_called()
+
+
+def test_reset_password_success(client, test_user, db_session):
+    """Test resetting password with valid token."""
+    # Create password reset token
+    token = create_password_reset_token(test_user.email)
+
+    response = client.post(
+        "/auth/reset-password",
+        json={
+            "token": token,
+            "new_password": "newsecurepassword123"
+        }
+    )
+
+    assert response.status_code == 200
+    assert "successfully reset" in response.json()["message"].lower()
+
+    # Verify user can login with new password
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": test_user.email,
+            "password": "newsecurepassword123"
+        }
+    )
+    assert login_response.status_code == 200
+
+    # Verify old password doesn't work
+    old_login_response = client.post(
+        "/auth/login",
+        data={
+            "username": test_user.email,
+            "password": "testpassword"
+        }
+    )
+    assert old_login_response.status_code == 401
+
+
+def test_reset_password_invalid_token(client, db_session):
+    """Test resetting password with invalid token."""
+    response = client.post(
+        "/auth/reset-password",
+        json={
+            "token": "invalid_token",
+            "new_password": "newpassword123"
+        }
+    )
+
+    assert response.status_code == 400
+    assert "invalid" in response.json()["detail"].lower()
+
+
+def test_reset_password_nonexistent_user(client, db_session):
+    """Test resetting password for nonexistent user."""
+    token = create_password_reset_token("nonexistent@example.com")
+
+    response = client.post(
+        "/auth/reset-password",
+        json={
+            "token": token,
+            "new_password": "newpassword123"
+        }
+    )
+
+    assert response.status_code == 404
+
+
+def test_reset_password_short_password(client, test_user, db_session):
+    """Test resetting password with too short password."""
+    token = create_password_reset_token(test_user.email)
+
+    response = client.post(
+        "/auth/reset-password",
+        json={
+            "token": token,
+            "new_password": "short"  # Less than 8 characters
+        }
+    )
+
+    assert response.status_code == 422  # Validation error
