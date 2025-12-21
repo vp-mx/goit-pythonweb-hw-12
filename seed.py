@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from faker import Faker
 
 from src.connection import Session
-from src.models import Contact, User
+from src.models import Contact, User, UserRole
 from src.auth.password import hash_password
 
 fake = Faker()
@@ -78,19 +78,28 @@ def create_test_users() -> list[User]:
     """
     test_users = [
         {
+            "email": "admin@example.com",
+            "password": "admin123",
+            "is_verified": True,
+            "role": UserRole.ADMIN,
+        },
+        {
             "email": "john.doe@example.com",
             "password": "password123",
             "is_verified": True,
+            "role": UserRole.USER,
         },
         {
             "email": "jane.smith@example.com",
             "password": "password123",
             "is_verified": True,
+            "role": UserRole.USER,
         },
         {
             "email": "test@example.com",
             "password": "testpassword",
             "is_verified": False,  # Unverified user for testing
+            "role": UserRole.USER,
         },
     ]
 
@@ -100,6 +109,7 @@ def create_test_users() -> list[User]:
             email=user_data["email"],
             hashed_password=hash_password(user_data["password"]),
             is_verified=user_data["is_verified"],
+            role=user_data["role"],
         )
         users.append(user)
 
@@ -233,6 +243,8 @@ def seed_database(contacts_per_user: int = 10, create_extra_users: int = 5):
         print(f"{'='*60}")
         print(f"Total users: {total_users}")
         print(f"Total contacts: {total_contacts}")
+        print(f"\nTest admin user:")
+        print(f"  - admin@example.com / admin123 (ADMIN)")
         print(f"\nTest users (verified):")
         print(f"  - john.doe@example.com / password123")
         print(f"  - jane.smith@example.com / password123")
@@ -272,7 +284,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
     print(f"Seeding database with:")
-    print(f"  - 3 test users + {extra_users} random users")
+    print(f"  - 4 test users (1 admin + 3 regular) + {extra_users} random users")
     print(f"  - {contacts_per_user} contacts per user")
     print()
 

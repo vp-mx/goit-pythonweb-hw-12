@@ -19,7 +19,7 @@ from src.auth.jwt import (
     create_password_reset_token,
     verify_password_reset_token
 )
-from src.auth.dependencies import get_current_user
+from src.auth.dependencies import get_current_user, get_admin_user
 from src.models import User
 from src.services.email import send_verification_email, send_password_reset_email
 from fastapi import UploadFile, File
@@ -172,11 +172,11 @@ async def verify_email(
 @router.patch(
     "/avatar",
     response_model=UserResponse,
-    summary="Update user avatar"
+    summary="Update user avatar (Admin only)"
 )
 async def update_avatar(
     file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_admin_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -186,7 +186,8 @@ async def update_avatar(
     - Automatically resizes to 250x250
     - Stores in Cloudinary
 
-    Requires: Valid JWT token
+    Requires: Admin role and valid JWT token
+    Restricted to: Admin users only
     """
     # Validate file type
     if not file.content_type.startswith("image/"):

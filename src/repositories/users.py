@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from src.models import User
 from src.auth.password import hash_password
+from src.services.redis_cache import redis_cache
 
 
 class UserRepository:
@@ -45,6 +46,8 @@ class UserRepository:
         user.is_verified = True
         self.db.commit()
         self.db.refresh(user)
+        # Invalidate cache after updating user
+        redis_cache.delete_user(user.email)
         return user
 
     def update_avatar(self, user: User, avatar_url: str) -> User:
@@ -52,6 +55,8 @@ class UserRepository:
         user.avatar_url = avatar_url
         self.db.commit()
         self.db.refresh(user)
+        # Invalidate cache after updating user
+        redis_cache.delete_user(user.email)
         return user
 
     def reset_password(self, user: User, new_password: str) -> User:
@@ -65,4 +70,6 @@ class UserRepository:
         user.hashed_password = hash_password(new_password)
         self.db.commit()
         self.db.refresh(user)
+        # Invalidate cache after updating user
+        redis_cache.delete_user(user.email)
         return user

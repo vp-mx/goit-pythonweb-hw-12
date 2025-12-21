@@ -11,6 +11,7 @@ from src.connection import get_db
 from src.repositories.users import UserRepository
 from src.repositories.contacts import ContactRepository
 from src.auth.password import verify_password
+from src.models import UserRole
 from src.auth.jwt import (
     create_access_token,
     create_password_reset_token,
@@ -158,10 +159,17 @@ async def update_avatar_ui(
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
 ):
-    """Update user avatar."""
+    """Update user avatar (Admin only)."""
     user = get_current_user_from_cookie(request, db)
     if not user:
         return RedirectResponse(url="/ui/login", status_code=303)
+
+    # Check if user is admin
+    if user.role != UserRole.ADMIN:
+        return RedirectResponse(
+            url="/ui/current-user?error=Admin access required to update avatar",
+            status_code=303
+        )
 
     # Validate file type
     if not file.content_type.startswith("image/"):

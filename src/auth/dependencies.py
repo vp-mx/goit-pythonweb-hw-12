@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from src.connection import get_db
 from src.auth.jwt import verify_token
-from src.models import User
+from src.models import User, UserRole
+from src.services.redis_cache import redis_cache
 
 # OAuth2 scheme for token extraction
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -18,6 +19,7 @@ async def get_current_user(
 ) -> User:
     """
     Dependency to get the current authenticated user from JWT token.
+    Uses Redis cache to avoid database queries for frequently accessed users.
 
     :param token: JWT token from Authorization header
     :param db: Database session
@@ -34,9 +36,28 @@ async def get_current_user(
     if email is None:
         raise credentials_exception
 
+    # Try to get user from cache first
+    cached_user_data = redis_cache.get_user(email)
+
+    if cached_user_data:
+        # Reconstruct User object from cached data
+        user = User(
+            id=cached_user_data["id"],
+            email=cached_user_data["email"],
+            hashed_password=cached_user_data["hashed_password"],
+            is_verified=cached_user_data["is_verified"],
+            role=UserRole(cached_user_data["role"]),
+            avatar_url=cached_user_data["avatar_url"]
+        )
+        return user
+
+    # If not in cache, query database
     user = db.query(User).filter(User.email == email).first()
     if user is None:
         raise credentials_exception
+
+    # Store in cache for future requests
+    redis_cache.set_user(email, user)
 
     return user
 
@@ -55,5 +76,23 @@ async def get_verified_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Email not verified. Please verify your email address."
+        )
+    return current_user
+
+
+async def get_admin_user(
+    current_user: User = Depends(get_verified_user)
+) -> User:
+    """
+    Dependency to ensure the current user is an admin.
+
+    :param current_user: Current verified user
+    :return: Admin user
+    :raises HTTPException: 403 if user is not an admin
+    """
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required. You do not have permission to perform this action."
         )
     return current_user

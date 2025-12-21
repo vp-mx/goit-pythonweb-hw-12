@@ -2,6 +2,8 @@ from pydantic import BaseModel, Field, EmailStr
 from datetime import date, datetime
 from typing import Optional
 
+from src.models import UserRole
+
 
 class ContactBase(BaseModel):
     """Base schema for a contact in the address book."""
@@ -48,6 +50,7 @@ class UserResponse(UserBase):
     """Schema for user response."""
     id: int
     is_verified: bool
+    role: UserRole
     avatar_url: Optional[str] = None
     created_at: datetime
 

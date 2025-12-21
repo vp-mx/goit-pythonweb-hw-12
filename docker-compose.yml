@@ -83,7 +83,7 @@ services:
         condition: service_healthy
     volumes:
       - ./src:/app/src
-      - ./alembic:/app/alembic
+      - ./migration:/app/migration
       - ./templates:/app/templates
       - ./static:/app/static
     networks:
