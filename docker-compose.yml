@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # PostgreSQL Database
   postgres:
@@ -86,6 +84,8 @@ services:
     volumes:
       - ./src:/app/src
       - ./alembic:/app/alembic
+      - ./templates:/app/templates
+      - ./static:/app/static
     networks:
       - contacthub-network
     restart: unless-stopped

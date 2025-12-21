@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Reset Password - ContactHub{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card">
+        <div class="card-header text-center">
+            <h1 class="card-title">Reset Password</h1>
+            <p class="text-small mt-1">Enter your email to receive a password reset link</p>
+        </div>
+
+        {% if message %}
+        <div class="message message-info">
+            {{ message }}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="/ui/request-reset">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required autofocus>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Send Reset Link</button>
+        </form>
+
+        <div class="auth-links">
+            <p class="text-small">
+                <a href="/ui/login">Back to login</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

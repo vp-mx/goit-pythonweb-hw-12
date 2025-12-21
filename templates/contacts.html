@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}My Contacts - ContactHub{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 class="card-title">My Contacts</h1>
+        <p class="text-small">Manage your personal and business contacts</p>
+    </div>
+
+    {% if contacts %}
+    <div class="contacts-grid">
+        {% for contact in contacts %}
+        <div class="contact-card">
+            <h3>{{ contact.first_name }} {{ contact.last_name }}</h3>
+            <p><strong>Email:</strong> {{ contact.email }}</p>
+            <p><strong>Phone:</strong> {{ contact.phone }}</p>
+            <p><strong>Birthday:</strong> {{ contact.birthday }}</p>
+            {% if contact.additional_data %}
+            <p class="mt-2"><em>{{ contact.additional_data }}</em></p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center mt-3">
+        <p class="text-small">No contacts found. Use the API to add contacts.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2 class="mb-2">API Access</h2>
+    <p class="text-small mb-2">Use the REST API to manage your contacts:</p>
+    <ul class="text-small" style="list-style: none; padding-left: 0;">
+        <li>• GET /contacts/ - List all contacts</li>
+        <li>• POST /contacts/ - Create new contact</li>
+        <li>• GET /contacts/{id} - Get contact details</li>
+        <li>• PUT /contacts/{id} - Update contact</li>
+        <li>• DELETE /contacts/{id} - Delete contact</li>
+    </ul>
+    <p class="text-small mt-2">
+        Visit <a href="/docs">/docs</a> for interactive API documentation
+    </p>
+</div>
+{% endblock %}
