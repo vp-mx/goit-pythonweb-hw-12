@@ -41,13 +41,16 @@ async def get_current_user(
 
     if cached_user_data:
         # Reconstruct User object from cached data
+        from datetime import datetime
         user = User(
             id=cached_user_data["id"],
             email=cached_user_data["email"],
             hashed_password=cached_user_data["hashed_password"],
             is_verified=cached_user_data["is_verified"],
             role=UserRole(cached_user_data["role"]),
-            avatar_url=cached_user_data["avatar_url"]
+            avatar_url=cached_user_data["avatar_url"],
+            created_at=datetime.fromisoformat(cached_user_data["created_at"]) if cached_user_data.get("created_at") else None,
+            updated_at=datetime.fromisoformat(cached_user_data["updated_at"]) if cached_user_data.get("updated_at") else None,
         )
         return user
 

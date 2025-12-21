@@ -54,6 +54,8 @@ class RedisCache:
             "is_verified": user.is_verified,
             "role": user.role.value,
             "avatar_url": user.avatar_url,
+            "created_at": user.created_at.isoformat() if user.created_at else None,
+            "updated_at": user.updated_at.isoformat() if user.updated_at else None,
         }
         self.redis_client.setex(
             cache_key,

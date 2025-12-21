@@ -38,11 +38,31 @@ def db_session():
 def test_user(db_session):
     """Create a test user."""
     from src.auth.password import hash_password
+    from src.models import UserRole
 
     user = User(
         email="test@example.com",
         hashed_password=hash_password("testpassword"),
-        is_verified=True
+        is_verified=True,
+        role=UserRole.USER
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def admin_user(db_session):
+    """Create an admin user."""
+    from src.auth.password import hash_password
+    from src.models import UserRole
+
+    user = User(
+        email="admin@example.com",
+        hashed_password=hash_password("adminpassword"),
+        is_verified=True,
+        role=UserRole.ADMIN
     )
     db_session.add(user)
     db_session.commit()
@@ -92,3 +112,24 @@ def auth_headers(client, test_user):
 
     token = create_access_token({"sub": test_user.email})
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_headers(client, admin_user):
+    """Get authentication headers for admin user."""
+
+    token = create_access_token({"sub": admin_user.email})
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(autouse=True)
+def mock_redis():
+    """Mock Redis for all tests to avoid connection issues."""
+    from unittest.mock import MagicMock, patch
+
+    with patch("src.services.redis_cache.redis.Redis") as mock:
+        redis_instance = MagicMock()
+        # Default behavior: cache miss (returns None)
+        redis_instance.get.return_value = None
+        mock.return_value = redis_instance
+        yield redis_instance

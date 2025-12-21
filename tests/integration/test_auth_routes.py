@@ -4,6 +4,7 @@ import pytest
 from unittest.mock import patch, AsyncMock
 from src.auth.jwt import create_email_verification_token, create_password_reset_token
 from src.auth.password import verify_password
+from src.models import UserRole
 
 
 @pytest.fixture
@@ -199,12 +200,9 @@ def test_verify_email_nonexistent_user(client, db_session):
     assert response.status_code == 404
 
 
-@patch("src.routes.auth.upload_avatar")
-def test_update_avatar_success(mock_upload, client, test_user, auth_headers):
-    """Test updating user avatar."""
-    mock_upload.return_value = "https://cloudinary.com/avatar.jpg"
-
-    # Create a mock file
+def test_update_avatar_admin_only(client, test_user, auth_headers):
+    """Test that only admins can update avatar."""
+    # Regular user should get 403
     files = {
         "file": ("avatar.jpg", b"fake image content", "image/jpeg")
     }
@@ -215,9 +213,8 @@ def test_update_avatar_success(mock_upload, client, test_user, auth_headers):
         files=files
     )
 
-    assert response.status_code == 200
-    data = response.json()
-    assert data["avatar_url"] == "https://cloudinary.com/avatar.jpg"
+    assert response.status_code == 403
+    assert "admin" in response.json()["detail"].lower()
 
 
 def test_update_avatar_unauthenticated(client):
@@ -231,15 +228,15 @@ def test_update_avatar_unauthenticated(client):
     assert response.status_code == 401
 
 
-def test_update_avatar_invalid_file_type(client, auth_headers):
-    """Test updating avatar with non-image file."""
+def test_update_avatar_invalid_file_type(client, admin_headers):
+    """Test updating avatar with non-image file (admin only)."""
     files = {
         "file": ("document.pdf", b"fake pdf content", "application/pdf")
     }
 
     response = client.patch(
         "/auth/avatar",
-        headers=auth_headers,
+        headers=admin_headers,
         files=files
     )
 

@@ -84,8 +84,6 @@ services:
     volumes:
       - ./src:/app/src
       - ./migration:/app/migration
-      - ./templates:/app/templates
-      - ./static:/app/static
     networks:
       - contacthub-network
     restart: unless-stopped
